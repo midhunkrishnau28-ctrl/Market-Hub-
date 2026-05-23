@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment - Checkout{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:cart' %}">Cart</a></li>
+            <li class="breadcrumb-item active">Payment</li>
+        </ol>
+    </nav>
+    
+    <div class="d-flex align-items-center justify-content-center mb-4 gap-2 flex-wrap">
+        <div class="d-flex align-items-center text-success">
+            <span class="badge bg-success rounded-circle me-2"><i class="bi bi-check"></i></span>
+            <span>Shipping</span>
+        </div>
+        <i class="bi bi-chevron-right text-muted mx-3"></i>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-primary rounded-circle me-2">2</span>
+            <span class="fw-medium">Payment</span>
+        </div>
+        <i class="bi bi-chevron-right text-muted mx-3"></i>
+        <div class="d-flex align-items-center text-muted">
+            <span class="badge bg-secondary rounded-circle me-2">3</span>
+            <span>Confirm</span>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Shipping Address</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between gap-2">
+                        <div>
+                            <strong>{{ address.name }}</strong>
+                            <span class="badge bg-secondary ms-2">{{ address.get_address_type_display }}</span>
+                            <p class="mb-0 mt-1">
+                                {{ address.address_line1 }}{% if address.address_line2 %}, {{ address.address_line2 }}{% endif %}<br>
+                                {{ address.city }}, {{ address.state }} {{ address.postal_code }}<br>
+                                {{ address.country }}<br>
+                                Phone: {{ address.phone }}
+                            </p>
+                        </div>
+                        <a href="{% url 'store:checkout' %}" class="btn btn-sm btn-outline-secondary">Change</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Payment Method</h5>
+                </div>
+                <div class="card-body">
+                    <form action="{% url 'store:checkout_confirm' %}" method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="payment-methods">
+                            <div class="form-check p-3 border rounded mb-3">
+                                <input class="form-check-input" type="radio" name="payment_method" 
+                                       value="cod" id="payment_cod" checked>
+                                <label class="form-check-label d-flex align-items-center gap-3" for="payment_cod">
+                                    <i class="bi bi-cash-coin text-success" style="font-size: 1.5rem;"></i>
+                                    <div>
+                                        <strong>Cash on Delivery</strong>
+                                        <p class="mb-0 small text-muted">Pay when you receive your order</p>
+                                    </div>
+                                </label>
+                            </div>
+                            
+                            <div class="form-check p-3 border rounded mb-3">
+                                <input class="form-check-input" type="radio" name="payment_method" 
+                                       value="card" id="payment_card">
+                                <label class="form-check-label d-flex align-items-center gap-3" for="payment_card">
+                                    <i class="bi bi-credit-card text-primary" style="font-size: 1.5rem;"></i>
+                                    <div>
+                                        <strong>Credit/Debit Card</strong>
+                                        <p class="mb-0 small text-muted">Visa, Mastercard, American Express</p>
+                                    </div>
+                                </label>
+                            </div>
+                            
+                            <div class="form-check p-3 border rounded mb-3">
+                                <input class="form-check-input" type="radio" name="payment_method" 
+                                       value="upi" id="payment_upi">
+                                <label class="form-check-label d-flex align-items-center gap-3" for="payment_upi">
+                                    <i class="bi bi-phone text-info" style="font-size: 1.5rem;"></i>
+                                    <div>
+                                        <strong>UPI</strong>
+                                        <p class="mb-0 small text-muted">Google Pay, PhonePe, Paytm</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Order Notes (Optional)</label>
+                            <textarea name="notes" class="form-control" rows="3" 
+                                      placeholder="Any special instructions for delivery..."></textarea>
+                        </div>
+                        
+                        <div class="d-flex gap-3">
+                            <a href="{% url 'store:checkout' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Back
+                            </a>
+                            <button type="submit" class="btn btn-primary flex-grow-1 py-2">
+                                <i class="bi bi-lock-fill me-2"></i>Place Order
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 20px;">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    {% for item in cart.items.all %}
+                        <div class="d-flex gap-3 mb-3">
+                            <img src="{{ item.product.image }}" alt="{{ item.product.name }}" 
+                                 style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;"
+                                 onerror="this.src='https://via.placeholder.com/50x50?text=Product'">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-0 small">{{ item.product.name }}</h6>
+                                <small class="text-muted">Qty: {{ item.quantity }}</small>
+                            </div>
+                            <span class="fw-medium small">${{ item.subtotal }}</span>
+                        </div>
+                    {% endfor %}
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-2 gap-2 small">
+                        <span>Subtotal</span>
+                        <span>${{ cart.total }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 gap-2 small">
+                        <span>Shipping</span>
+                        <span>{% if cart.total > 500 %}Free{% else %}$49.99{% endif %}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 gap-2 small">
+                        <span>Tax (18%)</span>
+                        <span>${{ cart.total|floatformat:2 }}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between gap-2">
+                        <span class="fw-bold">Total</span>
+                        <span class="fw-bold h5 mb-0 text-primary">${% widthratio cart.total 1 1.18 %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

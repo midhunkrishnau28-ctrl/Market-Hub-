@@ -1,0 +1,137 @@
+<div class="card product-card h-100">
+    {% if product.discount_percentage > 0 %}
+        <span class="discount-badge">{{ product.discount_percentage }}% OFF</span>
+    {% endif %}
+    
+    {% if user.is_authenticated %}
+        <button class="wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}" 
+                onclick="toggleWishlist({{ product.id }}, this)" 
+                title="{% if product.id in wishlist_ids %}Remove from Wishlist{% else %}Add to Wishlist{% endif %}">
+            <i class="bi {% if product.id in wishlist_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+        </button>
+    {% endif %}
+    
+    <a href="{% url 'store:product_detail' product.slug %}">
+        <div class="overflow-hidden">
+            <img src="{{ product.image }}" class="card-img-top product-image" alt="{{ product.name }}" 
+                 onerror="this.src='https://via.placeholder.com/300x300?text=Product'">
+        </div>
+    </a>
+    
+    <div class="card-body">
+        <a href="{% url 'store:product_detail' product.slug %}" class="text-decoration-none">
+            <h6 class="product-title">{{ product.name }}</h6>
+        </a>
+        
+        <div class="rating-stars mb-2">
+            {% with rating=product.average_rating|floatformat:0|default:0 %}
+                {% for i in "12345" %}
+                    {% if forloop.counter <= rating|add:0 %}
+                        <i class="bi bi-star-fill"></i>
+                    {% else %}
+                        <i class="bi bi-star empty"></i>
+                    {% endif %}
+                {% endfor %}
+            {% endwith %}
+            <span class="text-muted small">({{ product.review_count }})</span>
+        </div>
+        
+        <div class="d-flex align-items-center mb-2">
+            <span class="product-price">${{ product.price }}</span>
+            {% if product.original_price and product.original_price > product.price %}
+                <span class="original-price">${{ product.original_price }}</span>
+            {% endif %}
+        </div>
+        
+        {% if product.in_stock %}
+            <span class="badge bg-success-subtle text-success">In Stock</span>
+        {% else %}
+            <span class="badge bg-danger-subtle text-danger">Out of Stock</span>
+        {% endif %}
+    </div>
+    
+    <div class="card-footer bg-transparent border-0 pt-0">
+        <form action="{% url 'store:add_to_cart' product.id %}" method="POST" class="add-to-cart-form">
+            {% csrf_token %}
+            <input type="hidden" name="quantity" value="1">
+            <button type="submit" class="btn btn-primary w-100" {% if not product.in_stock %}disabled{% endif %}>
+                <i class="bi bi-cart-plus me-2"></i>Add to Cart
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleWishlist(productId, btn) {
+    const isActive = btn.classList.contains('active');
+    const url = isActive ? 
+        `/wishlist/remove/${productId}/` : 
+        `/wishlist/add/${productId}/`;
+    
+    fetch(url, {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            btn.classList.toggle('active');
+            const icon = btn.querySelector('i');
+            icon.classList.toggle('bi-heart');
+            icon.classList.toggle('bi-heart-fill');
+        }
+    });
+}
+
+document.querySelectorAll('.add-to-cart-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        fetch(this.action, {
+            method: 'POST',
+            body: new FormData(this),
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const cartBadge = document.querySelector('.nav-icon-link .badge');
+                if (cartBadge) {
+                    cartBadge.textContent = data.cart_count;
+                } else {
+                    const cartLink = document.querySelector('a[href*="cart"]');
+                    if (cartLink) {
+                        const badge = document.createElement('span');
+                        badge.className = 'badge bg-warning text-dark';
+                        badge.textContent = data.cart_count;
+                        cartLink.appendChild(badge);
+                    }
+                }
+                
+                const toast = document.createElement('div');
+                toast.className = 'toast show align-items-center text-white bg-success border-0';
+                toast.innerHTML = `
+                    <div class="d-flex">
+                        <div class="toast-body">${data.message}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                `;
+                
+                let container = document.querySelector('.toast-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.className = 'toast-container';
+                    document.body.appendChild(container);
+                }
+                container.appendChild(toast);
+                
+                setTimeout(() => toast.remove(), 3000);
+            }
+        });
+    });
+});
+</script>

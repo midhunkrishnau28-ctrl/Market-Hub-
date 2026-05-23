@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:order_list' %}">Orders</a></li>
+            <li class="breadcrumb-item active">{{ order.order_number }}</li>
+        </ol>
+    </nav>
+    
+    <div class="d-flex justify-content-between align-items-center mb-4 gap-2 flex-wrap">
+        <h2 class="fw-bold mb-0">Order #{{ order.order_number }}</h2>
+        <div class="d-flex gap-2">
+            {% if order.status != 'cancelled' and order.status != 'delivered' and order.status != 'returned' %}
+                <a href="{% url 'store:track_order' order.order_number %}" class="btn btn-primary">
+                    <i class="bi bi-truck me-2"></i>Track Order
+                </a>
+                {% if order.status == 'pending' or order.status == 'confirmed' or order.status == 'processing' %}
+                    <a href="{% url 'store:cancel_order' order.order_number %}" class="btn btn-outline-danger"
+                       onclick="return confirm('Are you sure you want to cancel this order?')">
+                        Cancel Order
+                    </a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <h5 class="mb-0 fw-bold">Order Items</h5>
+                    <span class="badge 
+                        {% if order.status == 'delivered' %}bg-success
+                        {% elif order.status == 'cancelled' %}bg-danger
+                        {% elif order.status == 'shipped' or order.status == 'out_for_delivery' %}bg-info
+                        {% else %}bg-warning{% endif %} fs-6">
+                        {{ order.get_status_display }}
+                    </span>
+                </div>
+                <div class="card-body p-0">
+                    {% for item in order.items.all %}
+                        <div class="p-3 {% if not forloop.last %}border-bottom{% endif %}">
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="{{ item.product_image }}" alt="{{ item.product_name }}" 
+                                     style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px;"
+                                     onerror="this.src='https://via.placeholder.com/100x100?text=Product'">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ item.product_name }}</h6>
+                                    {% if item.variant_info %}
+                                        <small class="text-muted d-block mb-1">{{ item.variant_info }}</small>
+                                    {% endif %}
+                                    <p class="mb-0">Qty: {{ item.quantity }} x ${{ item.price }}</p>
+                                </div>
+                                <div class="text-end">
+                                    <span class="fw-bold h5 mb-0">${{ item.subtotal }}</span>
+                                </div>
+                            </div>
+                            {% if order.status == 'delivered' %}
+                                <div class="mt-3 d-flex gap-2 flex-wrap">
+                                    {% if item.product %}
+                                        <a href="{% url 'store:product_detail' item.product.slug %}" class="btn btn-sm btn-outline-primary">
+                                            Buy Again
+                                        </a>
+                                        <a href="{% url 'store:add_review' item.product.id %}" class="btn btn-sm btn-outline-secondary">
+                                            Write Review
+                                        </a>
+                                    {% endif %}
+                                    <a href="{% url 'store:return_request' item.id %}" class="btn btn-sm btn-outline-warning">
+                                        Return Item
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Shipping Address</h5>
+                </div>
+                <div class="card-body">
+                    {% if order.shipping_address %}
+                        <p class="mb-1"><strong>{{ order.shipping_address.name }}</strong></p>
+                        <p class="mb-1">{{ order.shipping_address.phone }}</p>
+                        <p class="mb-0 text-muted">
+                            {{ order.shipping_address.address_line1 }}{% if order.shipping_address.address_line2 %}, {{ order.shipping_address.address_line2 }}{% endif %}<br>
+                            {{ order.shipping_address.city }}, {{ order.shipping_address.state }} {{ order.shipping_address.postal_code }}<br>
+                            {{ order.shipping_address.country }}
+                        </p>
+                    {% else %}
+                        <p class="text-muted mb-0">Address not available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 20px;">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span class="text-muted">Order Date</span>
+                        <span>{{ order.created_at|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span class="text-muted">Payment Method</span>
+                        <span>{{ order.get_payment_method_display }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span class="text-muted">Payment Status</span>
+                        <span class="badge 
+                            {% if order.payment_status == 'paid' %}bg-success
+                            {% elif order.payment_status == 'failed' %}bg-danger
+                            {% elif order.payment_status == 'refunded' %}bg-info
+                            {% else %}bg-warning{% endif %}">
+                            {{ order.get_payment_status_display }}
+                        </span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span>Subtotal</span>
+                        <span>${{ order.subtotal }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span>Shipping</span>
+                        <span>{% if order.shipping_cost == 0 %}Free{% else %}${{ order.shipping_cost }}{% endif %}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span>Tax</span>
+                        <span>${{ order.tax }}</span>
+                    </div>
+                    {% if order.discount > 0 %}
+                        <div class="d-flex justify-content-between mb-2 gap-2 text-success">
+                            <span>Discount</span>
+                            <span>-${{ order.discount }}</span>
+                        </div>
+                    {% endif %}
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between gap-2">
+                        <span class="fw-bold">Total</span>
+                        <span class="fw-bold h4 mb-0 text-primary">${{ order.total }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

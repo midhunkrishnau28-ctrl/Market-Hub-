@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}My Wishlist{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item active">Wishlist</li>
+        </ol>
+    </nav>
+    
+    <h2 class="fw-bold mb-4">My Wishlist</h2>
+    
+    {% if items %}
+        <div class="row g-3">
+            {% for item in items %}
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="card product-card h-100">
+                        {% if item.product.discount_percentage > 0 %}
+                            <span class="discount-badge">{{ item.product.discount_percentage }}% OFF</span>
+                        {% endif %}
+                        
+                        <button class="wishlist-btn active" onclick="removeFromWishlist({{ item.product.id }}, this)">
+                            <i class="bi bi-heart-fill"></i>
+                        </button>
+                        
+                        <a href="{% url 'store:product_detail' item.product.slug %}">
+                            <div class="overflow-hidden">
+                                <img src="{{ item.product.image }}" class="card-img-top product-image" alt="{{ item.product.name }}"
+                                     onerror="this.src='https://via.placeholder.com/300x300?text=Product'">
+                            </div>
+                        </a>
+                        
+                        <div class="card-body">
+                            <a href="{% url 'store:product_detail' item.product.slug %}" class="text-decoration-none">
+                                <h6 class="product-title">{{ item.product.name }}</h6>
+                            </a>
+                            
+                            <div class="rating-stars mb-2">
+                                {% with rating=item.product.average_rating|floatformat:0|default:0 %}
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= rating|add:0 %}
+                                            <i class="bi bi-star-fill"></i>
+                                        {% else %}
+                                            <i class="bi bi-star empty"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endwith %}
+                                <span class="text-muted small">({{ item.product.review_count }})</span>
+                            </div>
+                            
+                            <div class="d-flex align-items-center mb-2">
+                                <span class="product-price">${{ item.product.price }}</span>
+                                {% if item.product.original_price and item.product.original_price > item.product.price %}
+                                    <span class="original-price">${{ item.product.original_price }}</span>
+                                {% endif %}
+                            </div>
+                            
+                            {% if item.product.in_stock %}
+                                <span class="badge bg-success-subtle text-success">In Stock</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger">Out of Stock</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="card-footer bg-transparent border-0 pt-0">
+                            <form action="{% url 'store:add_to_cart' item.product.id %}" method="POST">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-primary w-100" {% if not item.product.in_stock %}disabled{% endif %}>
+                                    <i class="bi bi-cart-plus me-2"></i>Add to Cart
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-heart" style="font-size: 5rem; color: var(--text-secondary);"></i>
+            <h3 class="mt-4">Your wishlist is empty</h3>
+            <p class="text-muted mb-4">Save items you like by clicking the heart icon</p>
+            <a href="{% url 'store:product_list' %}" class="btn btn-primary btn-lg">
+                <i class="bi bi-bag me-2"></i>Start Shopping
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function removeFromWishlist(productId, btn) {
+    fetch(`/wishlist/remove/${productId}/`, {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            btn.closest('.col-6').remove();
+        }
+    });
+}
+</script>
+{% endblock %}

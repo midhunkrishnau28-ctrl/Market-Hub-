@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Track Order #{{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:order_list' %}">Orders</a></li>
+            <li class="breadcrumb-item active">Track Order</li>
+        </ol>
+    </nav>
+    
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <div>
+                            <h5 class="mb-1 fw-bold">Order #{{ order.order_number }}</h5>
+                            <small class="text-muted">Placed on {{ order.created_at|date:"M d, Y" }}</small>
+                        </div>
+                        <span class="badge 
+                            {% if order.status == 'delivered' %}bg-success
+                            {% elif order.status == 'cancelled' %}bg-danger
+                            {% elif order.status == 'shipped' or order.status == 'out_for_delivery' %}bg-info
+                            {% else %}bg-warning{% endif %} fs-6">
+                            {{ order.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="tracking-timeline mb-4">
+                        {% with statuses="pending confirmed processing shipped out_for_delivery delivered" %}
+                            {% for status in statuses.split %}
+                                <div class="d-flex align-items-start mb-3">
+                                    <div class="me-3">
+                                        {% if order.status == status %}
+                                            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center" 
+                                                 style="width: 40px; height: 40px;">
+                                                <i class="bi bi-circle-fill text-white" style="font-size: 0.5rem;"></i>
+                                            </div>
+                                        {% elif status in "pending confirmed processing shipped out_for_delivery delivered"|slice:order.status %}
+                                            <div class="bg-success rounded-circle d-flex align-items-center justify-content-center" 
+                                                 style="width: 40px; height: 40px;">
+                                                <i class="bi bi-check text-white"></i>
+                                            </div>
+                                        {% else %}
+                                            <div class="bg-light border rounded-circle d-flex align-items-center justify-content-center" 
+                                                 style="width: 40px; height: 40px;">
+                                                <i class="bi bi-circle text-muted" style="font-size: 0.5rem;"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="flex-grow-1 pb-3 {% if not forloop.last %}border-bottom{% endif %}">
+                                        <h6 class="mb-1 {% if order.status != status and status not in 'pending confirmed processing shipped out_for_delivery delivered'|slice:order.status %}text-muted{% endif %}">
+                                            {{ status|title }}
+                                        </h6>
+                                        <small class="text-muted">
+                                            {% if status == 'pending' %}Order has been placed
+                                            {% elif status == 'confirmed' %}Order confirmed and ready for processing
+                                            {% elif status == 'processing' %}Your order is being prepared
+                                            {% elif status == 'shipped' %}Package has been shipped
+                                            {% elif status == 'out_for_delivery' %}Out for delivery - arriving today
+                                            {% elif status == 'delivered' %}Package delivered successfully
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% endwith %}
+                    </div>
+                    
+                    {% if order.tracking_number %}
+                        <div class="bg-light rounded p-3">
+                            <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                                <div>
+                                    <small class="text-muted d-block">Tracking Number</small>
+                                    <strong>{{ order.tracking_number }}</strong>
+                                </div>
+                                {% if order.estimated_delivery %}
+                                    <div class="text-end">
+                                        <small class="text-muted d-block">Estimated Delivery</small>
+                                        <strong>{{ order.estimated_delivery|date:"M d, Y" }}</strong>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if tracking %}
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0 fw-bold">Tracking History</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        {% for entry in tracking %}
+                            <div class="p-3 {% if not forloop.last %}border-bottom{% endif %}">
+                                <div class="d-flex gap-3">
+                                    <div class="text-muted" style="width: 120px;">
+                                        <small>{{ entry.timestamp|date:"M d" }}</small><br>
+                                        <small>{{ entry.timestamp|time:"H:i" }}</small>
+                                    </div>
+                                    <div>
+                                        <strong>{{ entry.status|title }}</strong>
+                                        <p class="mb-0 text-muted small">{{ entry.description }}</p>
+                                        {% if entry.location %}
+                                            <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ entry.location }}</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+            
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Order Items</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% for item in order.items.all %}
+                        <div class="p-3 d-flex align-items-center gap-3 {% if not forloop.last %}border-bottom{% endif %}">
+                            <img src="{{ item.product_image }}" alt="{{ item.product_name }}" 
+                                 style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;"
+                                 onerror="this.src='https://via.placeholder.com/60x60?text=Product'">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-0">{{ item.product_name }}</h6>
+                                <small class="text-muted">Qty: {{ item.quantity }}</small>
+                            </div>
+                            <span class="fw-bold">${{ item.subtotal }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <a href="{% url 'store:order_detail' order.order_number %}" class="btn btn-outline-primary">
+                    View Full Order Details
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

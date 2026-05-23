@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Return Request{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:order_list' %}">Orders</a></li>
+            <li class="breadcrumb-item active">Return Request</li>
+        </ol>
+    </nav>
+    
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Request Return</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light rounded">
+                        <img src="{{ order_item.product_image }}" alt="{{ order_item.product_name }}" 
+                             style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px;"
+                             onerror="this.src='https://via.placeholder.com/80x80?text=Product'">
+                        <div>
+                            <h6 class="mb-1">{{ order_item.product_name }}</h6>
+                            <small class="text-muted">Qty: {{ order_item.quantity }} | Price: ${{ order_item.subtotal }}</small>
+                        </div>
+                    </div>
+                    
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Reason for Return</label>
+                            {{ form.reason }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Please describe the issue</label>
+                            {{ form.description }}
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading"><i class="bi bi-info-circle me-2"></i>Return Policy</h6>
+                            <p class="mb-0 small">
+                                Returns are accepted within 30 days of delivery. Items must be unused and in original packaging.
+                                Refunds will be processed within 5-7 business days after we receive the returned item.
+                            </p>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check me-2"></i>Submit Return Request
+                            </button>
+                            <a href="{% url 'store:order_detail' order_item.order.order_number %}" class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

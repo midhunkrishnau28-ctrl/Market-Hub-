@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store:cart' %}">Cart</a></li>
+            <li class="breadcrumb-item active">Checkout</li>
+        </ol>
+    </nav>
+    
+    <div class="d-flex align-items-center justify-content-center mb-4 gap-2 flex-wrap">
+        <div class="d-flex align-items-center">
+            <span class="badge bg-primary rounded-circle me-2">1</span>
+            <span class="fw-medium">Shipping</span>
+        </div>
+        <i class="bi bi-chevron-right text-muted mx-3"></i>
+        <div class="d-flex align-items-center text-muted">
+            <span class="badge bg-secondary rounded-circle me-2">2</span>
+            <span>Payment</span>
+        </div>
+        <i class="bi bi-chevron-right text-muted mx-3"></i>
+        <div class="d-flex align-items-center text-muted">
+            <span class="badge bg-secondary rounded-circle me-2">3</span>
+            <span>Confirm</span>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <h5 class="mb-0 fw-bold">Shipping Address</h5>
+                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+                        <i class="bi bi-plus me-1"></i>Add New Address
+                    </button>
+                </div>
+                <div class="card-body">
+                    <form action="{% url 'store:checkout_payment' %}" method="POST">
+                        {% csrf_token %}
+                        
+                        {% if addresses %}
+                            <div class="row g-3">
+                                {% for address in addresses %}
+                                    <div class="col-md-6">
+                                        <div class="card h-100 {% if address == default_address %}border-primary{% endif %}">
+                                            <div class="card-body">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="address_id" 
+                                                           value="{{ address.id }}" id="address_{{ address.id }}"
+                                                           {% if address == default_address %}checked{% endif %}>
+                                                    <label class="form-check-label w-100" for="address_{{ address.id }}">
+                                                        <div class="d-flex justify-content-between gap-2">
+                                                            <strong>{{ address.name }}</strong>
+                                                            <span class="badge bg-secondary">{{ address.get_address_type_display }}</span>
+                                                        </div>
+                                                        <p class="mb-1 small">{{ address.phone }}</p>
+                                                        <p class="mb-0 small text-muted">
+                                                            {{ address.address_line1 }}{% if address.address_line2 %}, {{ address.address_line2 }}{% endif %}<br>
+                                                            {{ address.city }}, {{ address.state }} {{ address.postal_code }}<br>
+                                                            {{ address.country }}
+                                                        </p>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary mt-4 py-2 px-4">
+                                Continue to Payment <i class="bi bi-arrow-right ms-2"></i>
+                            </button>
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="bi bi-geo-alt" style="font-size: 3rem; color: var(--text-secondary);"></i>
+                                <p class="mt-3 mb-0">No addresses saved. Please add a shipping address.</p>
+                            </div>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 20px;">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    {% for item in cart.items.all %}
+                        <div class="d-flex gap-3 mb-3">
+                            <img src="{{ item.product.image }}" alt="{{ item.product.name }}" 
+                                 style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;"
+                                 onerror="this.src='https://via.placeholder.com/60x60?text=Product'">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1 small">{{ item.product.name }}</h6>
+                                <small class="text-muted">Qty: {{ item.quantity }}</small>
+                            </div>
+                            <span class="fw-medium">${{ item.subtotal }}</span>
+                        </div>
+                    {% endfor %}
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span>Subtotal</span>
+                        <span>${{ cart.total }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span>Shipping</span>
+                        <span>{% if cart.total > 500 %}Free{% else %}$49.99{% endif %}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 gap-2">
+                        <span>Tax (18%)</span>
+                        <span>${{ cart.total|floatformat:2 }}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between gap-2">
+                        <span class="fw-bold">Total</span>
+                        <span class="fw-bold h5 mb-0">${% widthratio cart.total 1 1.18 %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addAddressModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Address</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{% url 'store:checkout_address' %}" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            {{ address_form.name }}
+                        </div>
+                        <div class="col-12">
+                            {{ address_form.phone }}
+                        </div>
+                        <div class="col-12">
+                            {{ address_form.address_line1 }}
+                        </div>
+                        <div class="col-12">
+                            {{ address_form.address_line2 }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ address_form.city }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ address_form.state }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ address_form.postal_code }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ address_form.country }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Address Type</label>
+                            {{ address_form.address_type }}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                {{ address_form.is_default }}
+                                <label class="form-check-label" for="id_is_default">Set as default address</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Address</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Confirmed{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card text-center py-5">
+                <div class="card-body">
+                    <div class="mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center bg-success text-white rounded-circle" 
+                             style="width: 80px; height: 80px;">
+                            <i class="bi bi-check-lg" style="font-size: 2.5rem;"></i>
+                        </div>
+                    </div>
+                    
+                    <h2 class="fw-bold mb-2">Order Confirmed!</h2>
+                    <p class="text-muted mb-4">Thank you for your order. We'll send you a confirmation email shortly.</p>
+                    
+                    <div class="bg-light rounded p-4 mb-4 d-inline-block">
+                        <p class="mb-1 text-muted">Order Number</p>
+                        <h4 class="fw-bold mb-0">{{ order.order_number }}</h4>
+                    </div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="p-3 border rounded">
+                                <i class="bi bi-calendar3 text-primary mb-2" style="font-size: 1.5rem;"></i>
+                                <p class="mb-1 small text-muted">Order Date</p>
+                                <strong>{{ order.created_at|date:"M d, Y" }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 border rounded">
+                                <i class="bi bi-credit-card text-primary mb-2" style="font-size: 1.5rem;"></i>
+                                <p class="mb-1 small text-muted">Payment Method</p>
+                                <strong>{{ order.get_payment_method_display }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 border rounded">
+                                <i class="bi bi-currency-dollar text-primary mb-2" style="font-size: 1.5rem;"></i>
+                                <p class="mb-1 small text-muted">Total Amount</p>
+                                <strong>${{ order.total }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-center gap-3 flex-wrap">
+                        <a href="{% url 'store:order_detail' order.order_number %}" class="btn btn-primary">
+                            <i class="bi bi-box me-2"></i>View Order Details
+                        </a>
+                        <a href="{% url 'store:track_order' order.order_number %}" class="btn btn-outline-primary">
+                            <i class="bi bi-truck me-2"></i>Track Order
+                        </a>
+                        <a href="{% url 'store:home' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-house me-2"></i>Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0 fw-bold">Order Items</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% for item in order.items.all %}
+                        <div class="p-3 d-flex align-items-center gap-3 {% if not forloop.last %}border-bottom{% endif %}">
+                            <img src="{{ item.product_image }}" alt="{{ item.product_name }}" 
+                                 style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;"
+                                 onerror="this.src='https://via.placeholder.com/60x60?text=Product'">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ item.product_name }}</h6>
+                                <small class="text-muted">Qty: {{ item.quantity }} x ${{ item.price }}</small>
+                            </div>
+                            <span class="fw-bold">${{ item.subtotal }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="card-footer bg-white">
+                    <div class="row">
+                        <div class="col-md-6 offset-md-6">
+                            <div class="d-flex justify-content-between mb-1 gap-2">
+                                <span>Subtotal</span>
+                                <span>${{ order.subtotal }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1 gap-2">
+                                <span>Shipping</span>
+                                <span>${{ order.shipping_cost }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1 gap-2">
+                                <span>Tax</span>
+                                <span>${{ order.tax }}</span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between gap-2">
+                                <strong>Total</strong>
+                                <strong class="text-primary">${{ order.total }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
